@@ -11,6 +11,7 @@ lto = true
 default = []
 bsp_rpi3 = ["tock-registers"]
 bsp_rpi4 = ["tock-registers"]
+bsp_rpi5 = ["tock-registers"]
 
 [[bin]]
 name = "kernel"
