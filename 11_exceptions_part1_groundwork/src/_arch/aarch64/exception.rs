@@ -90,9 +90,10 @@ extern "C" fn current_elx_synchronous(e: &mut ExceptionContext) {
     if e.fault_address_valid() {
         let far_el1 = FAR_EL1.get();
 
-        // This catches the demo case for this tutorial. If the fault address happens to be 8 GiB,
-        // advance the exception link register for one instruction, so that execution can continue.
-        if far_el1 == 8 * 1024 * 1024 * 1024 {
+        // This catches the demo case for this tutorial. If the fault address happens to be
+        // 129 GiB, advance the exception link register for one instruction, so that execution
+        // can continue.
+        if far_el1 == 129 * 1024 * 1024 * 1024 {
             e.elr_el1 += 4;
 
             return;
