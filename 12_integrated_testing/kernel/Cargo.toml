@@ -1,13 +1,14 @@
 [package]
 name = "mingo"
 version = "0.12.0"
-authors = ["Andre Richter <andre.o.richter@gmail.com>"]
+authors = ["Andre Richter <andre.o.richter@gmail.com>", "Devansh Lodha <devanshlodha12@gmail.com>"]
 edition = "2021"
 
 [features]
 default = []
 bsp_rpi3 = ["tock-registers"]
 bsp_rpi4 = ["tock-registers"]
+bsp_rpi5 = ["tock-registers"]
 test_build = ["qemu-exit"]
 
 ##--------------------------------------------------------------------------------------------------
