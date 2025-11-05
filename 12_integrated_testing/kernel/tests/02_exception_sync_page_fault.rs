@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //
 // Copyright (c) 2019-2023 Andre Richter <andre.o.richter@gmail.com>
+// Copyright (c) 2025 Devansh Lodha <devanshlodha12@gmail.com>
 
 //! Page faults must result in synchronous exceptions.
 
@@ -34,9 +35,21 @@ unsafe fn kernel_init() -> ! {
         cpu::qemu_exit_failure()
     }
 
-    info!("Writing beyond mapped area to address 9 GiB...");
-    let big_addr: u64 = 9 * 1024 * 1024 * 1024;
-    core::ptr::read_volatile(big_addr as *mut u64);
+    #[cfg(not(feature = "bsp_rpi5"))]
+    {
+        info!("Writing beyond mapped area to address 9 GiB...");
+        let big_addr: u64 = 9 * 1024 * 1024 * 1024;
+        core::ptr::read_volatile(big_addr as *mut u64);
+    }
+
+    #[cfg(feature = "bsp_rpi5")]
+    {
+        // For RPi5, the address space is 128 GiB. We must pick an address outside this range
+        // to guarantee a translation fault. Let's use 129 GiB.
+        info!("Writing beyond mapped area to address 129 GiB...");
+        let big_addr: u64 = 129 * 1024 * 1024 * 1024;
+        core::ptr::read_volatile(big_addr as *mut u64);
+    }
 
     // If execution reaches here, the memory access above did not cause a page fault exception.
     cpu::qemu_exit_failure()
