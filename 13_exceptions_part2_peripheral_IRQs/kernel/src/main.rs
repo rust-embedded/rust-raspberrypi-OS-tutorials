@@ -13,17 +13,9 @@
 #![no_main]
 #![no_std]
 
-use libkernel::{bsp, cpu, driver, exception, info, memory, state, time};
+use libkernel::{bsp, cpu, driver, exception, info, memory, state};
 
 /// Early init code.
-///
-/// # Safety
-///
-/// - Only a single core must be active and running this function.
-/// - The init calls in this function must appear in the correct order:
-///     - MMU + Data caching must be activated at the earliest. Without it, any atomic operations,
-///       e.g. the yet-to-be-introduced spinlocks in the device drivers (which currently employ
-///       IRQSafeNullLocks instead of spinlocks), will fail to work (properly) on the RPi SoCs.
 #[no_mangle]
 unsafe fn kernel_init() -> ! {
     use memory::mmu::interface::MMU;
@@ -41,9 +33,6 @@ unsafe fn kernel_init() -> ! {
 
     // Initialize all device drivers.
     driver::driver_manager().init_drivers_and_irqs();
-
-    // Unmask interrupts on the boot CPU core.
-    exception::asynchronous::local_irq_unmask();
 
     // Announce conclusion of the kernel_init() phase.
     state::state_manager().transition_to_single_core_main();
@@ -66,17 +55,48 @@ fn kernel_main() -> ! {
     info!("Exception handling state:");
     exception::asynchronous::print_state();
 
-    info!(
-        "Architectural timer resolution: {} ns",
-        time::time_manager().resolution().as_nanos()
-    );
-
     info!("Drivers loaded:");
     driver::driver_manager().enumerate();
 
     info!("Registered IRQ handlers:");
     exception::asynchronous::irq_manager().print_handler();
 
-    info!("Echoing input now");
-    cpu::wait_forever();
+    // --- DIAGNOSTIC START ---
+    #[cfg(feature = "bsp_rpi5")]
+    unsafe {
+        use libkernel::bsp::interrupt_debug;
+        
+        info!("---------------------------------------------------");
+        info!("PI 5 INTERRUPT DIAGNOSTIC MODE");
+        info!("---------------------------------------------------");
+        
+        info!("Initial Config Audit:");
+        interrupt_debug::dump_state();
+
+        info!("---------------------------------------------------");
+        info!("Unmasking IRQs and FIQs...");
+        exception::asynchronous::local_irq_unmask();
+        exception::asynchronous::local_fiq_unmask();
+
+        info!("Please type characters now...");
+        
+        interrupt_debug::wait_for_data();
+        
+        for _ in 0..5000000 { cpu::nop(); }
+        
+        info!("---------------------------------------------------");
+        info!("State After Data RX:");
+        interrupt_debug::dump_state();
+
+        loop {
+            cpu::wait_forever();
+        }
+    }
+    // --- DIAGNOSTIC END ---
+
+    #[cfg(not(feature = "bsp_rpi5"))]
+    {
+        info!("Echoing input now");
+        cpu::wait_forever();
+    }
 }

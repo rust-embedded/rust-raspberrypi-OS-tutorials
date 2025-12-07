@@ -20,7 +20,10 @@ register_bitfields! {
 
     /// CPU Interface Control Register
     CTLR [
-        Enable OFFSET(0) NUMBITS(1) []
+        FIQEn    OFFSET(3) NUMBITS(1) [],
+        AckCtl   OFFSET(2) NUMBITS(1) [],
+        EnableGrp1 OFFSET(1) NUMBITS(1) [],
+        Enable   OFFSET(0) NUMBITS(1) []
     ],
 
     /// Interrupt Priority Mask Register
@@ -80,38 +83,24 @@ impl GICC {
     }
 
     /// Accept interrupts of any priority.
-    ///
-    /// Quoting the GICv2 Architecture Specification:
-    ///
-    ///   "Writing 255 to the GICC_PMR always sets it to the largest supported priority field
-    ///    value."
-    ///
-    /// # Safety
-    ///
-    /// - GICC MMIO registers are banked per CPU core. It is therefore safe to have `&self` instead
-    ///   of `&mut self`.
     pub fn priority_accept_all(&self) {
-        self.registers.PMR.write(PMR::Priority.val(255)); // Comment in arch spec.
+        self.registers.PMR.write(PMR::Priority.val(255));
     }
 
-    /// Enable the interface - start accepting IRQs.
-    ///
-    /// # Safety
-    ///
-    /// - GICC MMIO registers are banked per CPU core. It is therefore safe to have `&self` instead
-    ///   of `&mut self`.
+    /// Enable the interface.
+    /// 
+    /// We enable both Group 0 and Group 1, set AckCtl to allow Group 0 reads,
+    /// and enable FIQ forwarding for Group 0 interrupts.
     pub fn enable(&self) {
-        self.registers.CTLR.write(CTLR::Enable::SET);
+        self.registers.CTLR.write(
+            CTLR::Enable::SET + 
+            CTLR::EnableGrp1::SET + 
+            CTLR::AckCtl::SET + 
+            CTLR::FIQEn::SET
+        );
     }
 
     /// Extract the number of the highest-priority pending IRQ.
-    ///
-    /// Can only be called from IRQ context, which is ensured by taking an `IRQContext` token.
-    ///
-    /// # Safety
-    ///
-    /// - GICC MMIO registers are banked per CPU core. It is therefore safe to have `&self` instead
-    ///   of `&mut self`.
     #[allow(clippy::trivially_copy_pass_by_ref)]
     pub fn pending_irq_number<'irq_context>(
         &self,
@@ -121,15 +110,6 @@ impl GICC {
     }
 
     /// Complete handling of the currently active IRQ.
-    ///
-    /// Can only be called from IRQ context, which is ensured by taking an `IRQContext` token.
-    ///
-    /// To be called after `pending_irq_number()`.
-    ///
-    /// # Safety
-    ///
-    /// - GICC MMIO registers are banked per CPU core. It is therefore safe to have `&self` instead
-    ///   of `&mut self`.
     #[allow(clippy::trivially_copy_pass_by_ref)]
     pub fn mark_comleted<'irq_context>(
         &self,

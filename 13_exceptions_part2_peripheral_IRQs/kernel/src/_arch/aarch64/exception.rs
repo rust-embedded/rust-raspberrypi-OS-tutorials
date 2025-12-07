@@ -3,13 +3,6 @@
 // Copyright (c) 2018-2023 Andre Richter <andre.o.richter@gmail.com>
 
 //! Architectural synchronous and asynchronous exception handling.
-//!
-//! # Orientation
-//!
-//! Since arch modules are imported into generic modules using the path attribute, the path of this
-//! file is:
-//!
-//! crate::exception::arch_exception
 
 use crate::exception;
 use aarch64_cpu::{asm::barrier, registers::*};
@@ -104,6 +97,17 @@ extern "C" fn current_elx_synchronous(e: &mut ExceptionContext) {
 
 #[no_mangle]
 extern "C" fn current_elx_irq(_e: &mut ExceptionContext) {
+    let token = unsafe { &exception::asynchronous::IRQContext::new() };
+    exception::asynchronous::irq_manager().handle_pending_irqs(token);
+}
+
+// Added FIQ Handler with Logging
+#[no_mangle]
+extern "C" fn current_elx_fiq(_e: &mut ExceptionContext) {
+    use crate::info;
+    // Use a static atomic to prevent log flooding if needed, or just print once.
+    info!("!!! FIQ EXCEPTION TAKEN !!!");
+    
     let token = unsafe { &exception::asynchronous::IRQContext::new() };
     exception::asynchronous::irq_manager().handle_pending_irqs(token);
 }

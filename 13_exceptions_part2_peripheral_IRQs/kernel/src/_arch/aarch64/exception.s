@@ -74,18 +74,13 @@ __vector_\handler:
 __exception_vector_start:
 
 // Current exception level with SP_EL0.
-//
-// .org sets the offset relative to section start.
-//
-// # Safety
-//
-// - It must be ensured that `CALL_WITH_CONTEXT` <= 0x80 bytes.
 .org 0x000
 	CALL_WITH_CONTEXT current_el0_synchronous
 .org 0x080
 	CALL_WITH_CONTEXT current_el0_irq
 .org 0x100
-	FIQ_SUSPEND
+	// FIQ: Branch to the IRQ handler code defined above at 0x080
+	b	__vector_current_el0_irq
 .org 0x180
 	CALL_WITH_CONTEXT current_el0_serror
 
@@ -95,7 +90,8 @@ __exception_vector_start:
 .org 0x280
 	CALL_WITH_CONTEXT current_elx_irq
 .org 0x300
-	FIQ_SUSPEND
+	// FIQ:
+	CALL_WITH_CONTEXT current_elx_fiq
 .org 0x380
 	CALL_WITH_CONTEXT current_elx_serror
 
@@ -105,7 +101,8 @@ __exception_vector_start:
 .org 0x480
 	CALL_WITH_CONTEXT lower_aarch64_irq
 .org 0x500
-	FIQ_SUSPEND
+	// FIQ: Branch to the IRQ handler code defined above at 0x480
+	b	__vector_lower_aarch64_irq
 .org 0x580
 	CALL_WITH_CONTEXT lower_aarch64_serror
 
@@ -115,7 +112,8 @@ __exception_vector_start:
 .org 0x680
 	CALL_WITH_CONTEXT lower_aarch32_irq
 .org 0x700
-	FIQ_SUSPEND
+	// FIQ: Branch to the IRQ handler code defined above at 0x680
+	b	__vector_lower_aarch32_irq
 .org 0x780
 	CALL_WITH_CONTEXT lower_aarch32_serror
 .org 0x800
