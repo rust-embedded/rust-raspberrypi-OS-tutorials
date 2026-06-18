@@ -1464,7 +1464,7 @@ diff -uNr 04_safe_globals/src/driver.rs 05_drivers_gpio_uart/src/driver.rs
 +    }
 +}
 +
-+/// Tpye to be used as an optional callback after a driver's init() has run.
++/// Type to be used as an optional callback after a driver's init() has run.
 +pub type DeviceDriverPostInitCallback = unsafe fn() -> Result<(), &'static str>;
 +
 +/// A descriptor for device drivers.
