@@ -177,7 +177,7 @@ impl<ATYPE: AddressType> MemoryRegion<ATYPE> {
         self.end_exclusive
     }
 
-    /// Returns the exclusive end page address.
+    /// Returns the inclusive end page address.
     pub fn end_inclusive_page_addr(&self) -> PageAddress<ATYPE> {
         self.end_exclusive.checked_offset(-1).unwrap()
     }

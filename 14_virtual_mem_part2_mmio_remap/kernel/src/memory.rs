@@ -101,7 +101,7 @@ impl<ATYPE: AddressType> Sub<Address<ATYPE>> for Address<ATYPE> {
     #[inline(always)]
     fn sub(self, rhs: Address<ATYPE>) -> Self::Output {
         match self.value.checked_sub(rhs.value) {
-            None => panic!("Overflow on Address::sub"),
+            None => panic!("Underflow on Address::sub"),
             Some(x) => Self::new(x),
         }
     }
